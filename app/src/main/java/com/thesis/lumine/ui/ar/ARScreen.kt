@@ -337,6 +337,9 @@ fun ARRatingDialog(
 // state after pause(), and a second instance crashes with SIGSEGV. So it's kept here.
 private var cachedUnityPlayer: Any? = null
 
+private val FACE_JEWELRY = setOf("necklace", "earring")
+private val HAND_JEWELRY = setOf("ring", "bracelet")
+
 // camera + AR layers composable - dalawang layers: camera at Unity
 @Composable
 fun ARCameraView(
@@ -472,12 +475,19 @@ fun ARCameraView(
                 if (pt == "necklace" || st == "necklace") UnityBridge.sendNecklacePosition(result)
                 if (pt == "earring"  || st == "earring")  UnityBridge.sendEarringPositions(result)
             }
-            mediaPipeHelper?.onHandDetected = { result ->
+            mediaPipeHelper?.onHandDetected = { result, frame ->
                 val pt = jewelry.type.lowercase()
                 val st = secondJewelryState.value?.type?.lowercase()
-                if (pt == "ring"     || st == "ring")     UnityBridge.sendRingPosition(result)
+                if (pt == "ring"     || st == "ring")     UnityBridge.sendRingPosition(result, frame)
                 if (pt == "bracelet" || st == "bracelet") UnityBridge.sendBraceletPosition(result)
             }
+
+            // Loading the tracking models takes a moment, so start before the first frame.
+            val helper = mediaPipeHelper
+            val firstType = jewelry.type.lowercase()
+            Thread({
+                helper?.warmUp(firstType in FACE_JEWELRY, firstType in HAND_JEWELRY)
+            }, "LumineTrackingWarmUp").start()
         } catch (e: Exception) {
             Log.e(AR_TAG, "Couldn't send tracking results to Unity", e)
             trackingActive = false
@@ -517,17 +527,31 @@ fun ARCameraView(
                     // Keep the Compose isFrontCamera state in sync when the camera switches.
                     manager.onCameraFacingChanged = { front -> isFrontCamera = front }
 
+                    // UnityBridge needs to know where the preview is to line the ring up with it.
+                    addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                        val origin = IntArray(2)
+                        v.getLocationOnScreen(origin)
+                        UnityBridge.setPreviewOrigin(origin[0], origin[1])
+                    }
+
+                    var frameNumber = 0
                     manager.onFrameAvailable = { image, timestamp ->
                         try {
                             // this closure is created once, so read secondJewelryState.value on every frame
                             val primaryType = jewelry.type.lowercase()
                             val secondType  = secondJewelryState.value?.type?.lowercase()
-                            val needsFace   = primaryType in listOf("necklace", "earring") ||
-                                              secondType  in listOf("necklace", "earring")
-                            val needsHand   = primaryType in listOf("ring", "bracelet") ||
-                                              secondType  in listOf("ring", "bracelet")
-                            if (needsFace) mediaPipeHelper?.detectFace(image, timestamp)
-                            if (needsHand) mediaPipeHelper?.detectHand(image, timestamp)
+                            val needsFace   = primaryType in FACE_JEWELRY || secondType in FACE_JEWELRY
+                            val needsHand   = primaryType in HAND_JEWELRY || secondType in HAND_JEWELRY
+
+                            // With both, take turns so each frame only runs one model.
+                            frameNumber++
+                            val both = needsFace && needsHand
+                            if (needsFace && (!both || frameNumber % 2 == 0)) {
+                                mediaPipeHelper?.detectFace(image, timestamp)
+                            }
+                            if (needsHand && (!both || frameNumber % 2 == 1)) {
+                                mediaPipeHelper?.detectHand(image, timestamp)
+                            }
                         } catch (e: Exception) {
                             Log.e(AR_TAG, "Couldn't run tracking on a camera frame", e)
                         }
@@ -547,6 +571,12 @@ fun ARCameraView(
                     val unityView = player as android.view.View
                     unityView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
+                    val reportBounds = android.view.View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                        val origin = IntArray(2)
+                        v.getLocationOnScreen(origin)
+                        UnityBridge.setUnityBounds(origin[0], origin[1], v.width, v.height)
+                    }
+
                     // Unity adds its SurfaceView asynchronously, so this runs again at 300 ms and 1 s.
                     fun applyZOrder(root: android.view.View) {
                         if (root is android.view.SurfaceView) {
@@ -554,6 +584,15 @@ fun ARCameraView(
                             // TRANSLUCENT rather than TRANSPARENT: some Adreno drivers treat TRANSPARENT as opaque.
                             root.holder.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
                             Log.d("ARScreen", "ZOrder+Format: setZOrderMediaOverlay + TRANSLUCENT on ${root.javaClass.simpleName}")
+
+                            // Removed first, because this runs more than once on the same view.
+                            root.removeOnLayoutChangeListener(reportBounds)
+                            root.addOnLayoutChangeListener(reportBounds)
+                            if (root.width > 0 && root.height > 0) {
+                                val origin = IntArray(2)
+                                root.getLocationOnScreen(origin)
+                                UnityBridge.setUnityBounds(origin[0], origin[1], root.width, root.height)
+                            }
                         }
                         if (root is android.view.ViewGroup) {
                             for (i in 0 until root.childCount) applyZOrder(root.getChildAt(i))

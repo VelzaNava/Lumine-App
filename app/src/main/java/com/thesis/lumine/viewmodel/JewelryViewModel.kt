@@ -118,24 +118,35 @@ class JewelryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** Compresses the picked photo off the main thread, uploads it and returns its URL. */
-    fun uploadJewelryImage(uri: Uri, onSuccess: (String) -> Unit) {
+    /**
+     * Compresses the picked photos off the main thread and uploads them one by one, returning
+     * each URL as it finishes. A photo that fails doesn't stop the others.
+     */
+    fun uploadJewelryImages(uris: List<Uri>, onUploaded: (String) -> Unit) {
+        if (uris.isEmpty()) return
         viewModelScope.launch {
             _isUploading.value = true
             try {
                 val context = getApplication<Application>().applicationContext
-                val part = withContext(Dispatchers.IO) { ImageCompressor.toUploadPart(context, uri, "jewelry") }
-                if (part == null) {
-                    _error.value = "That photo couldn't be read. Please choose another one."
-                    return@launch
-                }
-
-                val response = repository.uploadJewelryImage(part)
-                val body = response.body()
-                if (response.isSuccessful && body != null) {
-                    onSuccess(body.imageUrl)
-                } else {
-                    _error.value = response.errorMessage("Couldn't upload the photo. Please try again.")
+                for (uri in uris) {
+                    val prepared = withContext(Dispatchers.IO) {
+                        ImageCompressor.prepare(context, uri, "jewelry", ImageCompressor.MAX_PRODUCT_PHOTO_MB)
+                    }
+                    when (prepared) {
+                        ImageCompressor.Result.TooLarge ->
+                            _error.value = ImageCompressor.tooLargeMessage(ImageCompressor.MAX_PRODUCT_PHOTO_MB)
+                        ImageCompressor.Result.Unreadable ->
+                            _error.value = ImageCompressor.UNREADABLE_MESSAGE
+                        is ImageCompressor.Result.Ready -> {
+                            val response = repository.uploadJewelryImage(prepared.part)
+                            val body = response.body()
+                            if (response.isSuccessful && body != null) {
+                                onUploaded(body.imageUrl)
+                            } else {
+                                _error.value = response.errorMessage("Couldn't upload the photo. Please try again.")
+                            }
+                        }
+                    }
                 }
             } catch (e: Exception) {
                 _error.value = e.toUserMessage()

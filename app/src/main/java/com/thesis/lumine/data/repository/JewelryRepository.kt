@@ -16,23 +16,24 @@ import com.thesis.lumine.data.model.VerifyAndRegisterRequest
 import okhttp3.MultipartBody
 
 /** Single entry point the ViewModels use to reach the backend. */
-class JewelryRepository {
+class JewelryRepository : SignUpCalls {
 
     private val api = ApiClient.service
+    private val authApi = ApiClient.authService
 
     // Auth
 
-    suspend fun login(email: String, password: String) = api.login(LoginRequest(email, password))
+    override suspend fun login(email: String, password: String) = authApi.login(LoginRequest(email, password))
 
-    suspend fun sendOtp(email: String) = api.sendOtp(OtpRequest(email))
+    override suspend fun sendOtp(email: String) = authApi.sendOtp(OtpRequest(email))
 
-    suspend fun verifyAndRegister(email: String, token: String, password: String) =
-        api.verifyAndRegister(VerifyAndRegisterRequest(email, token, password))
+    override suspend fun verifyAndRegister(email: String, token: String, password: String) =
+        authApi.verifyAndRegister(VerifyAndRegisterRequest(email, token, password))
 
-    suspend fun forgotPassword(email: String) = api.forgotPassword(ForgotPasswordRequest(email))
+    override suspend fun forgotPassword(email: String) = authApi.forgotPassword(ForgotPasswordRequest(email))
 
-    suspend fun resetPassword(email: String, token: String, newPassword: String) =
-        api.resetPassword(ResetPasswordRequest(email, token, newPassword))
+    override suspend fun resetPassword(email: String, token: String, newPassword: String) =
+        authApi.resetPassword(ResetPasswordRequest(email, token, newPassword))
 
     // Admin passwords: the server can't set them, so these go to Supabase directly.
 

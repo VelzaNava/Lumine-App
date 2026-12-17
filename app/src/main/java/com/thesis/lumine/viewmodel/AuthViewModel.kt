@@ -17,6 +17,9 @@ import kotlinx.coroutines.launch
 import java.net.URI
 import java.net.URISyntaxException
 
+internal const val INVALID_CODE = "Invalid or expired code."
+internal const val TOO_MANY_REQUESTS = "Too many attempts. Please wait a minute and try again."
+
 /** Login, sign-up (emailed code) and password reset. */
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -34,9 +37,12 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val _passwordChange = MutableStateFlow<PasswordChangeState>(PasswordChangeState.Idle)
     val passwordChange: StateFlow<PasswordChangeState> = _passwordChange
 
-    // Held between sign-up step 1 (send code) and step 2 (verify code).
-    private var pendingEmail = ""
-    private var pendingPassword = ""
+    // Holds the email and password between sign-up step 1 (send code) and step 2 (verify code).
+    private val signUp = SignUp(repository)
+
+    /** Extra text for the code screen, e.g. when the code may still be on its way. */
+    private val _signUpNote = MutableStateFlow<String?>(null)
+    val signUpNote: StateFlow<String?> = _signUpNote
 
     // Held between password-reset step 1 and step 2.
     private var pendingResetEmail = ""
@@ -109,49 +115,35 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         if (!isAllowedEmail(email)) return fail(INVALID_EMAIL)
         if (!isValidPassword(password)) return fail(SHORT_PASSWORD)
 
-        pendingEmail = email.trim()
-        pendingPassword = password
-
-        launchAuthCall {
-            val response = repository.sendOtp(pendingEmail)
-            when {
-                response.isSuccessful -> _authState.value = AuthState.OtpSent
-                response.code() == 409 ->
-                    fail("An account with this email already exists. Please log in instead.")
-                response.code() == 429 -> fail(TOO_MANY_REQUESTS)
-                else -> fail(response.errorMessage("Couldn't send the code. Please check your email address."))
-            }
-        }
+        signUp.start(email.trim(), password)
+        _signUpNote.value = null
+        launchAuthCall { present(signUp.requestCode(resend = false)) }
     }
 
     /** Step 2: verifies the code, creates the account and signs in. */
     fun verifyAndRegister(code: String) {
-        if (pendingEmail.isBlank()) return fail(SESSION_LOST)
+        if (!signUp.isStarted) return fail(SESSION_LOST)
 
-        launchAuthCall {
-            val response = repository.verifyAndRegister(pendingEmail, code, pendingPassword)
-            val session = response.body()
-            when {
-                response.isSuccessful && session != null -> persistAndSucceed(session)
-                response.code() == 401 -> fail(INVALID_CODE)
-                else -> fail(response.errorMessage(INVALID_CODE))
-            }
-        }
+        launchAuthCall { present(signUp.verify(code)) }
     }
 
-    fun getPendingEmail(): String = pendingEmail
+    fun getPendingEmail(): String = signUp.email
 
     /** Emails a fresh sign-up code to the pending address; the previous code stops working. */
     fun resendSignUpCode() {
-        if (pendingEmail.isBlank()) return fail(SESSION_LOST)
+        if (!signUp.isStarted) return fail(SESSION_LOST)
 
-        launchAuthCall {
-            val response = repository.sendOtp(pendingEmail)
-            when {
-                response.isSuccessful -> _authState.value = AuthState.OtpSent
-                response.code() == 429 -> fail(TOO_MANY_REQUESTS)
-                else -> fail(response.errorMessage("Couldn't send a new code. Please try again."))
+        launchAuthCall { present(signUp.requestCode(resend = true)) }
+    }
+
+    private fun present(outcome: SignUp.Outcome) {
+        when (outcome) {
+            is SignUp.Outcome.CodeSent -> {
+                _signUpNote.value = outcome.note
+                _authState.value = AuthState.OtpSent
             }
+            is SignUp.Outcome.SignedIn -> persistAndSucceed(outcome.session)
+            is SignUp.Outcome.Failed -> fail(outcome.message)
         }
     }
 
@@ -393,9 +385,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
         const val INVALID_EMAIL = "Please use a valid email provider (e.g. Gmail, Outlook, Yahoo, iCloud)."
         const val SHORT_PASSWORD = "Password must be at least 8 characters."
-        const val INVALID_CODE = "Invalid or expired code."
         const val SESSION_LOST = "Your session expired. Please start again."
-        const val TOO_MANY_REQUESTS = "Too many attempts. Please wait a minute and try again."
         const val ADMIN_PASSWORD_UNAVAILABLE = "Changing an admin password isn't set up in this version of the app."
 
         val ALLOWED_DOMAINS = setOf(

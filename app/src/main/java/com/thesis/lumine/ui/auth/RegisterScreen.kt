@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 @Composable
 fun RegisterScreen(
     onOtpSent: () -> Unit,
+    onSignedIn: (isAdmin: Boolean) -> Unit,
     onNavigateToLogin: () -> Unit,
     viewModel: AuthViewModel = viewModel()
 ) {
@@ -58,9 +59,18 @@ fun RegisterScreen(
 
     // Move on only after this screen's request succeeds, never on a leftover state.
     LaunchedEffect(authState) {
-        if (codeRequested && authState is AuthState.OtpSent) {
-            codeRequested = false
-            onOtpSent()
+        if (!codeRequested) return@LaunchedEffect
+        when (val state = authState) {
+            is AuthState.OtpSent -> {
+                codeRequested = false
+                onOtpSent()
+            }
+            // The email already had an account with this password, so they're simply logged in.
+            is AuthState.Success -> {
+                codeRequested = false
+                onSignedIn(state.authResponse.isAdmin)
+            }
+            else -> {}
         }
     }
 

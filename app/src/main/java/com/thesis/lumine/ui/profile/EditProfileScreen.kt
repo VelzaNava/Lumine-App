@@ -186,7 +186,7 @@ fun EditProfileScreen(
 
             Spacer(Modifier.height(4.dp))
             Text(
-                if (isUploadingAvatar) "Uploading photo…" else "Tap to change photo",
+                if (isUploadingAvatar) "Uploading photo…" else "Tap to change photo (up to 10 MB)",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

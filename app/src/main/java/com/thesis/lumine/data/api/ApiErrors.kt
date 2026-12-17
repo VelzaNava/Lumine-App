@@ -5,9 +5,11 @@ import org.json.JSONObject
 import retrofit2.Response
 import java.io.IOException
 import java.net.ConnectException
+import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
+import javax.net.ssl.SSLHandshakeException
 
 /**
  * The message to show for a failed response: the server's `{ "error": "..." }`
@@ -32,6 +34,17 @@ fun Response<*>.errorMessage(fallback: String): String {
 /** Seconds the server asked the app to wait (its Retry-After header), or [default]. */
 fun Response<*>.retryAfterSeconds(default: Int): Int =
     headers()["Retry-After"]?.trim()?.toIntOrNull()?.coerceIn(1, 300) ?: default
+
+/**
+ * True when the request can't have reached the server, so trying again is safe. After any
+ * other network error the server may have done the work and only its answer got lost.
+ */
+fun IOException.neverReachedServer(): Boolean = when (this) {
+    is UnknownHostException, is ConnectException, is NoRouteToHostException,
+    is SSLHandshakeException -> true
+    is SocketTimeoutException -> message.orEmpty().contains("connect", ignoreCase = true)
+    else -> false
+}
 
 /** A readable message for an exception thrown while calling the server. */
 fun Throwable.toUserMessage(): String = when (this) {

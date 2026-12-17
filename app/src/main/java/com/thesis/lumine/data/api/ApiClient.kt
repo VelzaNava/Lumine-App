@@ -19,6 +19,10 @@ object ApiClient {
     lateinit var service: LumineApiService
         private set
 
+    /** The same API without automatic retries, so a sign-up or login is never sent twice. */
+    lateinit var authService: LumineApiService
+        private set
+
     /** For setting an admin's password only. Null when this build has no Supabase key. */
     var supabaseAuth: SupabaseAuthService? = null
         private set
@@ -45,6 +49,10 @@ object ApiClient {
             .build()
 
         service = retrofit(baseUrl, authenticatedClient).create(LumineApiService::class.java)
+        authService = retrofit(
+            baseUrl,
+            authenticatedClient.newBuilder().retryOnConnectionFailure(false).build()
+        ).create(LumineApiService::class.java)
         supabaseAuth = createSupabaseAuth()
     }
 

@@ -97,6 +97,11 @@ fun LumineNavigation() {
             RegisterScreen(
                 viewModel = authViewModel,
                 onOtpSent = { navController.navigate("otp-verify") },
+                onSignedIn = { isAdmin ->
+                    navController.navigate(if (isAdmin) "admin" else "catalog") {
+                        popUpTo("landing") { inclusive = true }
+                    }
+                },
                 onNavigateToLogin = { navController.popBackStack() }
             )
         }

@@ -75,6 +75,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -100,9 +101,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.thesis.lumine.data.model.ArModels
 import com.thesis.lumine.data.model.Jewelry
 import com.thesis.lumine.ui.components.JewelryImage
+import com.thesis.lumine.utils.ImageCompressor
 import com.thesis.lumine.utils.formatPeso
 import com.thesis.lumine.viewmodel.JewelryViewModel
 import java.math.BigDecimal
+import kotlinx.coroutines.launch
 
 private val JEWELRY_TYPES = listOf("ring", "earring", "bracelet", "necklace")
 private val MATERIAL_SUGGESTIONS = listOf("Gold", "White Gold", "Rose Gold", "Silver", "Platinum")
@@ -236,11 +239,21 @@ fun JewelryFormDialog(
     }
 
     // Android's photo picker: no storage permission needed.
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let {
-            viewModel.uploadJewelryImage(it) { url ->
-                if (photos.size < Jewelry.MAX_PHOTOS) photos.add(url)
+    val scope = rememberCoroutineScope()
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(Jewelry.MAX_PHOTOS)
+    ) { uris ->
+        val room = Jewelry.MAX_PHOTOS - photos.size
+        if (uris.size > room) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    if (room == 1) "Only 1 more photo fits, so the others were left out."
+                    else "Only $room more photos fit, so the others were left out."
+                )
             }
+        }
+        viewModel.uploadJewelryImages(uris.take(room)) { url ->
+            if (photos.size < Jewelry.MAX_PHOTOS) photos.add(url)
         }
     }
 
@@ -303,8 +316,9 @@ fun JewelryFormDialog(
                 // Photos
                 FormSection(
                     title = "Photos",
-                    subtitle = if (photos.size > 1) "Up to ${Jewelry.MAX_PHOTOS}. Tap a photo to make it the cover."
-                               else "Up to ${Jewelry.MAX_PHOTOS}. The first photo is the cover shown in the catalog."
+                    subtitle = "Up to ${Jewelry.MAX_PHOTOS}, ${ImageCompressor.MAX_PRODUCT_PHOTO_MB} MB each; they're compressed before upload. " +
+                        if (photos.size > 1) "Tap a photo to make it the cover."
+                        else "The first photo is the cover shown in the catalog."
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         photos.forEachIndexed { index, url ->

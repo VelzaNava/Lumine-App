@@ -141,10 +141,19 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             _isUploadingAvatar.value = true
             try {
                 val context = getApplication<Application>().applicationContext
-                val part = withContext(Dispatchers.IO) { ImageCompressor.toUploadPart(context, uri, "avatar") }
-                if (part == null) {
-                    _error.value = "That photo couldn't be read. Please choose another one."
-                    return@launch
+                val prepared = withContext(Dispatchers.IO) {
+                    ImageCompressor.prepare(context, uri, "avatar", ImageCompressor.MAX_PROFILE_PHOTO_MB)
+                }
+                val part = when (prepared) {
+                    is ImageCompressor.Result.Ready -> prepared.part
+                    ImageCompressor.Result.TooLarge -> {
+                        _error.value = ImageCompressor.tooLargeMessage(ImageCompressor.MAX_PROFILE_PHOTO_MB)
+                        return@launch
+                    }
+                    ImageCompressor.Result.Unreadable -> {
+                        _error.value = ImageCompressor.UNREADABLE_MESSAGE
+                        return@launch
+                    }
                 }
 
                 val response = repository.uploadAvatar(userId, part)

@@ -60,6 +60,7 @@ fun OtpVerificationScreen(
     var code by rememberSaveable { mutableStateOf("") }
     var resentCode by rememberSaveable { mutableStateOf(false) }
     val authState by viewModel.authState.collectAsState()
+    val note by viewModel.signUpNote.collectAsState()
     val email = viewModel.getPendingEmail()
     val isLoading = authState is AuthState.Loading
 
@@ -112,6 +113,16 @@ fun OtpVerificationScreen(
             )
             Spacer(Modifier.height(4.dp))
             Text(email, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+
+            note?.let {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
 
             Spacer(Modifier.height(32.dp))
 
