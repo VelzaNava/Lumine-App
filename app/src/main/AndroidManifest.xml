@@ -9,11 +9,6 @@
     <!-- Required for AR camera -->
     <uses-permission android:name="android.permission.CAMERA" />
 
-    <!-- Required for profile picture selection -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-
     <!-- Camera feature required -->
     <uses-feature
         android:name="android.hardware.camera"
@@ -23,6 +18,7 @@
         android:required="false" />
 
     <application
+        android:name=".LumineApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -31,7 +27,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.LumineApp"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         android:networkSecurityConfig="@xml/network_security_config"
         tools:targetApi="31"
         tools:replace="android:theme">
@@ -50,7 +46,7 @@
         <!-- Override unityLibrary's UnityPlayerActivity declaration:
              The library manifest gives it a LAUNCHER intent-filter, which causes a
              second app icon. We merge-override to strip that filter entirely.
-             UnityPlayer is embedded as a View inside MainActivity — it never needs
+             UnityPlayer is embedded as a View inside MainActivity - it never needs
              to be launched as a standalone activity. -->
         <activity
             android:name="com.unity3d.player.UnityPlayerActivity"
@@ -67,12 +63,12 @@
             android:name="unity.splash-enable"
             android:value="False"
             tools:node="replace"/>
-        <!-- Also disable fullscreen launch — Unity is a view layer, not a full activity -->
+        <!-- Also disable fullscreen launch - Unity is a view layer, not a full activity -->
         <meta-data
             android:name="unity.launch-fullscreen"
             android:value="False"
             tools:node="replace"/>
-        <!-- Force OpenGL ES — disable Vulkan to prevent AHardwareBuffer allocation failures.
+        <!-- Force OpenGL ES - disable Vulkan to prevent AHardwareBuffer allocation failures.
              Unity 2022.3 on Vivo Y100 (Adreno GPU) crashes when trying to allocate buffers
              in pixel formats 0x38 (56) / 0x3b (59) with usage 0xb00 (SAMPLED|FRAMEBUFFER|OVERLAY).
              Disabling Vulkan forces Unity through the GLES path which uses RGBA_8888 instead. -->
