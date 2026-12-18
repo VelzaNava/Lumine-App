@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Facebook "f" logo — official circular mark, used here as a "find us on
+  Facebook "f" logo - official circular mark, used here as a "find us on
   Facebook" link to the shop's own Page. Two-tone (brand-blue circle + white
   cutout), so this must be rendered with Image()/painterResource, NOT Icon()
-  with a tint — Icon() would force it to a flat single-color silhouette and
+  with a tint - Icon() would force it to a flat single-color silhouette and
   destroy the cutout.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

@@ -7,7 +7,7 @@
   / rounded-square shapes).
 
   This layer wraps the logo PNG and insets it on all four sides so the
-  entire logo always sits inside the safe zone — no matter which mask the
+  entire logo always sits inside the safe zone - no matter which mask the
   launcher uses.
 -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"

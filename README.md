@@ -1,14 +1,10 @@
 # LumineApp
 
-Android AR jewelry try-on app — thesis project implementing the **ALBJOA** (Adaptive Landmark-Based Jewelry Overlay Algorithm) using a hybrid MediaPipe + Unity architecture.
-
----
+Android AR jewelry try-on app, a thesis project implementing the **ALBJOA** (Adaptive Landmark-Based Jewelry Overlay Algorithm) using a hybrid MediaPipe + Unity architecture.
 
 ## What it does
 
 Users can browse a jewelry catalog and virtually try on pieces (rings, necklaces, earrings, bracelets) using their phone's front camera. MediaPipe detects hand and face landmarks in real time, and Unity renders a 3D jewelry model overlaid on the correct position on screen.
-
----
 
 ## Tech Stack
 
@@ -21,22 +17,18 @@ Users can browse a jewelry catalog and virtually try on pieces (rings, necklaces
 | Database & Auth | Supabase (PostgreSQL + GoTrue + Storage) |
 | Language | Kotlin |
 
----
-
 ## Features
 
-- **AR Try-On** — real-time 3D jewelry overlay using hand and face tracking
-- **Adaptive landmark tracking** — earring position is calculated by blending tragus and jaw-angle landmarks to target the actual earlobe; necklace anchors sit proportionally below the chin on the neck; ring and bracelet scale with the actual finger and hand segment size in frame
-- **Jewelry Catalog** — browse and filter by category (rings, necklaces, earrings, bracelets)
-- **Product Detail** — item page with description, availability, and AR button that only shows when AR is enabled for that item
-- **Favorites** — save jewelry items for later
-- **User Profile** — edit name, phone, upload profile picture
-- **OTP Registration** — email verification before account creation
-- **Terms & Conditions** — must scroll to bottom before agreeing
-- **Evaluation System** — rate the AR try-on experience (1–5 stars) after each session
-- **Admin Panel** — jewelry CRUD with photo upload from phone storage, description field, per-item AR toggle, and user management
-
----
+- **AR Try-On**: real-time 3D jewelry overlay using hand and face tracking
+- **Adaptive landmark tracking**: earring position is calculated by blending tragus and jaw-angle landmarks to target the actual earlobe; necklace anchors sit proportionally below the chin on the neck; ring and bracelet scale with the actual finger and hand segment size in frame
+- **Jewelry Catalog**: browse and filter by category (rings, necklaces, earrings, bracelets)
+- **Product Detail**: item page with description, availability, and AR button that only shows when AR is enabled for that item
+- **Favorites**: save jewelry items for later
+- **User Profile**: edit name, phone, upload profile picture
+- **OTP Registration**: email verification before account creation
+- **Terms & Conditions**: must scroll to bottom before agreeing
+- **Evaluation System**: rate the AR try-on experience (1 to 5 stars) after each session
+- **Admin Panel**: jewelry CRUD with photo upload from phone storage, description field, per-item AR toggle, and user management
 
 ## Architecture
 
@@ -53,8 +45,6 @@ UnitySendMessage → JewelryTracker.cs (Unity)
 ```
 
 The app also runs a 2D overlay (`AROverlayView`) in parallel as a lightweight indicator layer. All marker sizes and positions are face/hand-proportional so they adapt to any distance from the camera.
-
----
 
 ## Getting Started
 
@@ -79,29 +69,20 @@ private const val BASE_URL = "http://your-backend-url:5111/"
 
 4. Run on a physical device (camera required)
 
----
-
 ## Project Structure
 
 Under `app/src/main/java/com/thesis/lumine/`:
 
-- `data/` — Retrofit API service, data classes, and the jewelry repository
-- `ui/` — Compose screens grouped by feature: `auth`, `ar`, `catalog`, `profile`, `admin`
-- `utils/` — `CameraManager` (CameraX), `MediaPipeHelper` (hand + face landmarks), `UnityBridge` (Android-Unity IPC), `AROverlayView` (2D overlay), `SessionManager` (encrypted local session)
-- `viewmodel/` — AuthViewModel, ProfileViewModel, JewelryViewModel, EvaluationViewModel
-
----
+- `data/`: Retrofit API service, data classes, and the jewelry repository
+- `ui/`: Compose screens grouped by feature: `auth`, `ar`, `catalog`, `profile`, `admin`
+- `utils/`: `CameraManager` (CameraX), `MediaPipeHelper` (hand + face landmarks), `UnityBridge` (Android-Unity IPC), `AROverlayView` (2D overlay), `SessionManager` (encrypted local session)
+- `viewmodel/`: AuthViewModel, ProfileViewModel, JewelryViewModel, EvaluationViewModel
 
 ## Backend
 
 The REST API backend for this app is at:
 [github.com/VelzaNava/LumineBackend](https://github.com/VelzaNava/LumineBackend)
 
----
-
 ## Thesis Context
 
 This app is part of a thesis implementing the **ALBJOA** algorithm on a hybrid Android + Unity platform, evaluated using the **TAM3** (Technology Acceptance Model 3) framework. Tested on a Vivo Y100 (mid-range Android device).
-
----
-

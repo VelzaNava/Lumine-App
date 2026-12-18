@@ -929,7 +929,7 @@ fun JewelryDetailSheet(
                 }
 
                 Text(
-                    "Added ${formatDisplayDate(jewelry.createdAt) ?: "—"}",
+                    "Added ${formatDisplayDate(jewelry.createdAt) ?: "-"}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
